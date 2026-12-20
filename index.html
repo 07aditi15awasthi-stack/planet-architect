@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PLANET ARCHITECT – Build Your Own World</title>
+    <!-- Tailwind CSS via CDN for styling utility -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        labDark: '#070b19',
+                        labNavy: '#0b132b',
+                        labCard: '#111a3a',
+                        labBorder: '#1c2a58',
+                        labTeal: '#4cc9f0',
+                        labViolet: '#7209b7',
+                        labMint: '#06d6a0',
+                        labCyan: '#00f2fe',
+                        labPink: '#f72585'
+                    },
+                    fontFamily: {
+                        sans: ['Segoe UI', 'Roboto', 'system-ui', 'sans-serif'],
+                        mono: ['Consolas', 'Monaco', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Glassmorphism & Sci-Fi Visual Effects */
+        .glass-panel {
+            background: rgba(17, 26, 58, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(76, 201, 240, 0.18);
+        }
+        
+        .glass-panel-glow {
+            background: rgba(17, 26, 58, 0.85);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(76, 201, 240, 0.4);
+            box-shadow: 0 0 25px rgba(76, 201, 240, 0.15);
+        }
+
+        .text-glow {
+            text-shadow: 0 0 12px rgba(76, 201, 240, 0.6);
+        }
+
+        .text-glow-mint {
+            text-shadow: 0 0 12px rgba(6, 214, 160, 0.6);
+        }
+
+        /* Animated Lab Grid Background */
+        .lab-grid {
+            background-size: 40px 40px;
+            background-image: 
+                linear-gradient(to right, rgba(28, 42, 88, 0.3) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(28, 42, 88, 0.3) 1px, transparent 1px);
+        }
+
+        /* Animated Dynamic 3D Planet Rendering */
+        .planet-sphere {
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            position: relative;
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: inset -30px -30px 50px rgba(0, 0, 0, 0.85), 
+                        0 0 40px rgba(76, 201, 240, 0.3);
+            overflow: hidden;
+        }
+
+        .planet-atmosphere-ring {
+            position: absolute;
+            inset: -12px;
+            border-radius: 50%;
+            pointer-events: none;
+            transition: all 0.5s ease;
+            box-shadow: 0 0 35px rgba(76, 201, 240, 0.5);
+        }
+
+        .planet-clouds {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.4) 0%, transparent 60%);
+            mix-blend-mode: overlay;
+            animation: rotateClouds 40s linear infinite;
+        }
+
+        @keyframes rotateClouds {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Custom Range Input Styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: #1c2a58;
+            height: 8px;
+            border-radius: 4px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #4cc9f0;
+            cursor: pointer;
+            box-shadow: 0 0 10px #4cc9f0;
+            transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        /* Circular Progress Meter */
+        .score-circle-bg {
+            fill: none;
+            stroke: #1c2a58;
+            stroke-width: 10;
+        }
+        .score-circle-val {
+            fill: none;
+            stroke-width: 10;
+            stroke-linecap: round;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+            transition: stroke-dashoffset 1s ease-in-out, stroke 0.5s ease;
+        }
+    </style>
+</head>
+<body class="bg-labDark text-slate-100 font-sans min-h-screen lab-grid relative overflow-x-hidden selection:bg-labTeal selection:text-labDark">
+
+    <!-- Ambient Glowing Background Orbs -->
+    <div class="fixed top-10 left-10 w-96 h-96 bg-labTeal/10 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="fixed bottom-10 right-10 w-96 h-96 bg-labViolet/15 rounded-full blur-3xl pointer-events-none"></div>
+
+    <!-- MAIN CONTAINER -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 relative z-10">
+
+        <!-- HEADER / NAVIGATION -->
+        <header class="flex flex-col md:flex-row items-center justify-between gap-4 pb-6 mb-8 border-b border-labBorder">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-labTeal via-labViolet to-labPink flex items-center justify-center shadow-lg shadow-labTeal/20">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.6 9h16.8M3.6 15h16.8"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-labTeal via-white to-labMint font-mono uppercase">
+                        PLANET ARCHITECT
+                    </h1>
+                    <p class="text-xs text-slate-400 font-mono tracking-widest uppercase">Space-Science World Generator v3.4</p>
+                </div>
+            </div>
+
+            <nav class="flex items-center gap-2 sm:gap-4 text-xs sm:text-sm font-mono">
+                <a href="#creation-studio" class="px-3 py-1.5 rounded-lg bg-labNavy hover:bg-labBorder text-labTeal transition border border-labBorder">Studio</a>
+                <a href="#life-analysis" class="px-3 py-1.5 rounded-lg bg-labNavy hover:bg-labBorder text-slate-300 hover:text-white transition border border-labBorder">Analysis</a>
+                <a href="#challenges" class="px-3 py-1.5 rounded-lg bg-labNavy hover:bg-labBorder text-slate-300 hover:text-white transition border border-labBorder">Challenges</a>
+                <a href="#final-report" class="px-3 py-1.5 rounded-lg bg-labNavy hover:bg-labBorder text-slate-300 hover:text-white transition border border-labBorder">Dossier</a>
+            </nav>
+        </header>
+
+        <!-- SECTION 1: WELCOME / HERO -->
+        <section class="mb-12">
+            <div class="glass-panel-glow rounded-3xl p-8 md:p-12 relative overflow-hidden">
+                <div class="max-w-3xl relative z-10">
+                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-labTeal/10 text-labTeal text-xs font-mono border border-labTeal/30 mb-4">
+                        <span class="w-2 h-2 rounded-full bg-labMint animate-ping"></span>
+                        Astrobiology Simulation Active
+                    </span>
+                    <h2 class="text-3xl md:text-5xl font-extrabold text-white tracking-tight mb-4 leading-tight">
+                        Design Custom Exoplanets & Discover <span class="text-transparent bg-clip-text bg-gradient-to-r from-labTeal to-labMint">The Limits of Life</span>
+                    </h2>
+                    <p class="text-slate-300 text-sm md:text-base leading-relaxed mb-8">
+                        Welcome, Researcher! Step into the Exoplanet Research Laboratory. Adjust atmospheric gases, surface gravity, stellar positioning, and ocean coverage to simulate unique planetary conditions and test whether life could survive on your creation.
+                    </p>
+                    <div class="flex flex-wrap gap-4">
+                        <a href="#creation-studio" class="px-6 py-3.5 rounded-xl bg-gradient-to-r from-labTeal to-labViolet text-white font-semibold shadow-lg shadow-labTeal/25 hover:shadow-labTeal/40 hover:scale-105 transition duration-300 flex items-center gap-2 font-mono text-sm">
+                            <span>START BUILDING</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                        </a>
+                        <button onclick="presetEarthLike()" class="px-6 py-3.5 rounded-xl bg-labNavy text-slate-300 font-semibold hover:text-white hover:bg-labBorder transition border border-labBorder font-mono text-sm">
+                            Load Earth-Analog Preset
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MAIN INTERACTIVE HUB (GRID LAYOUT FOR SECTIONS 2 & 3) -->
+        <div id="creation-studio" class="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-12">
+
+            <!-- SECTION 2: PLANET CREATION STUDIO (CONTROLS) -->
+            <section class="lg:col-span-7 glass-panel rounded-3xl p-6 md:p-8">
+                <div class="flex items-center justify-between pb-4 mb-6 border-b border-labBorder">
+                    <h3 class="text-xl font-bold text-white flex items-center gap-2 font-mono">
+                        <span class="text-labTeal">01.</span> Creation Studio
+                    </h3>
+                    <span class="text-xs font-mono text-slate-400">Parameters Configuration</span>
+                </div>
+
+                <div class="space-y-6">
+                    <!-- Planet Name Input -->
+                    <div>
+                        <label class="block text-xs font-mono text-slate-400 mb-2 uppercase tracking-wider">Planet Name Identification</label>
+                        <input type="text" id="planetNameInput" value="Astraea-9X" 
+                            class="w-full bg-labDark/80 border border-labBorder rounded-xl px-4 py-3 text-white font-mono focus:outline-none focus:border-labTeal transition"
+                            placeholder="Enter planet name..." oninput="updateSimulation()">
+                    </div>
+
+                    <!-- Planet Type Selection -->
+                    <div>
+                        <label class="block text-xs font-mono text-slate-400 mb-2 uppercase tracking-wider">Archetype / Planetary Class</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                            <button type="button" onclick="setPlanetType('terrestrial')" id="btn-terrestrial" class="type-btn p-3 rounded-xl border border-labTeal bg-labTeal/10 text-white text-xs font-mono text-left transition hover:border-labTeal">
+                                <div class="font-bold">Rocky Terrestrial</div>
+                                <div class="text-[10px] text-slate-400 mt-1">Silicate Crust & Core</div>
+                            </button>
+                            <button type="button" onclick="setPlanetType('ocean')" id="btn-ocean" class="type-btn p-3 rounded-xl border border-labBorder bg-labDark text-slate-400 text-xs font-mono text-left transition hover:border-labTeal">
+                                <div class="font-bold">Ocean World</div>
+                                <div class="text-[10px] text-slate-400 mt-1">Deep Global Oceans</div>
+                            </button>
+                            <button type="button" onclick="setPlanetType('desert')" id="btn-desert" class="type-btn p-3 rounded-xl border border-labBorder bg-labDark text-slate-400 text-xs font-mono text-left transition hover:border-labTeal">
+                                <div class="font-bold">Desert World</div>
+                                <div class="text-[10px] text-slate-400 mt-1">Arid Basins & Sand</div>
+                            </button>
+                            <button type="button" onclick="setPlanetType('ice')" id="btn-ice" class="type-btn p-3 rounded-xl border border-labBorder bg-labDark text-slate-400 text-xs font-mono text-left transition hover:border-labTeal">
+                                <div class="font-bold">Ice World</div>
+                                <div class="text-[10px] text-slate-400 mt-1">Glacial Lithosphere</div>
+                            </button>
+                            <button type="button" onclick="setPlanetType('gas')" id="btn-gas" class="type-btn p-3 rounded-xl border border-labBorder bg-labDark text-slate-400 text-xs font-mono text-left transition hover:border-labTeal">
+                                <div class="font-bold">Gas Giant</div>
+                                <div class="text-[10px] text-slate-400 mt-1">Dense Atmosphere</div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Sliders Grid -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2">
+                        <!-- Size Slider -->
+                        <div class="bg-labDark/40 p-4 rounded-2xl border border-labBorder/50">
+                            <div class="flex justify-between items-center mb-2 font-mono text-xs">
+                                <span class="text-slate-300">Planet Radius</span>
+                                <span id="val-radius" class="text-labTeal font-bold">1.0 x Earth</span>
+                            </div>
+                            <input type="range" id="slider-radius" min="0.4" max="3.0" step="0.1" value="1.0" class="w-full" oninput="updateSimulation()">
+                            <div class="flex justify-between text-[10px] text-slate-500 font-mono mt-1">
+                                <span>0.4x</span>
+                                <span>3.0x</span>
+                            </div>
+                        </div>
+
+                        <!-- Temperature Slider -->
+                        <div class="bg-labDark/40 p-4 rounded-2xl border border-labBorder/50">
+                            <div class="flex justify-between items-center mb-2 font-mono text-xs">
+                                <span class="text-slate-300">Surface Temp</span>
+                                <span id="val-temp" class="text-labTeal font-bold">15 °C</span>
+                            </div>
+                            <input type="range" id="slider-temp" min="-120" max="140" step="1" value="15" class="w-full" oninput="updateSimulation()">
+                            <div class="flex justify-between text-[10px] text-slate-500 font-mono mt-1">
+                                <span>-120°C</span>
+                                <span>+140°C</span>
+                            </div>
+                        </div>
+
+                        <!-- Gravity Slider -->
+                        <div class="bg-labDark/40 p-4 rounded-2xl border border-labBorder/50">
+                            <div class="flex justify-between items-center mb-2 font-mono text-xs">
+                                <span class="text-slate-300">Surface Gravity</span>
+                                <span id="val-gravity" class="text-labTeal font-bold">1.0 g</span>
+                            </div>
+                            <input type="range" id="slider-gravity" min="0.2" max="3.0" step="0.1" value="1.0" class="w-full" oninput="updateSimulation()">
+                            <div class="flex justify-between text-[10px] text-slate-500 font-mono mt-1">
+                                <span>0.2g</span>
+                                <span>3.0g</span>
+                            </div>
+                        </div>
+
+                        <!-- Distance from Star Slider -->
+                        <div class="bg-labDark/40 p-4 rounded-2xl border border-labBorder/50">
+                            <div class="flex justify-between items-center mb-2 font-mono text-xs">
+                                <span class="text-slate-300">Star Distance</span>
+                                <span id="val-distance" class="text-labTeal font-bold">1.0 AU</span>
+                            </div>
+                            <input type="range" id="slider-distance" min="0.2" max="4.0" step="0.1" value="1.0" class="w-full" oninput="updateSimulation()">
+                            <div class="flex justify-between text-[10px] text-slate-500 font-mono mt-1">
+                                <span>0.2 AU</span>
+                                <span>4.0 AU</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Water Cover Slider -->
+                    <div class="bg-labDark/40 p-4 rounded-2xl border border-labBorder/50">
+                        <div class="flex justify-between items-center mb-2 font-mono text-xs">
+                            <span class="text-slate-300">Surface Water Coverage</span>
+                            <span id="val-water" class="text-labMint font-bold">70 %</span>
+                        </div>
+                        <input type="range" id="slider-water" min="0" max="100" step="5" value="70" class="w-full" oninput="updateSimulation()">
+                        <div class="flex justify-between text-[10px] text-slate-500 font-mono mt-1">
+                            <span>0% (Arid)</span>
+                            <span>100% (Oceanic)</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 3: PLANET VISUALIZER (DYNAMIC PREVIEW) -->
+            <section class="lg:col-span-5 flex flex-col gap-6">
+                <div class="glass-panel rounded-3xl p-6 md:p-8 flex-1 flex flex-col items-center justify-center text-center relative min-h-[380px]">
+                    <div class="absolute top-4 left-4 text-xs font-mono text-slate-400">Render Preview</div>
+                    
+                    <!-- Dynamic Render Container -->
+                    <div class="relative my-8 flex items-center justify-center">
+                        <div id="planetAtmosphereRing" class="planet-atmosphere-ring"></div>
+                        <div id="planetVisual" class="planet-sphere">
+                            <div id="planetClouds" class="planet-clouds"></div>
+                        </div>
+                    </div>
+
+                    <!-- Live Planet Telemetry Card -->
+                    <div class="w-full bg-labDark/80 rounded-2xl p-4 border border-labBorder text-left font-mono text-xs space-y-2">
+                        <div class="flex justify-between items-center border-b border-labBorder/60 pb-2">
+                            <span class="text-slate-400">DESIGNATION:</span>
+                            <span id="preview-name" class="text-labTeal font-bold">Astraea-9X</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-[11px] pt-1">
+                            <div><span class="text-slate-400">Class:</span> <span id="preview-type" class="text-slate-200">Terrestrial</span></div>
+                            <div><span class="text-slate-400">Zone:</span> <span id="preview-zone" class="text-labMint">Goldilocks</span></div>
+                            <div><span class="text-slate-400">Radius:</span> <span id="preview-radius" class="text-slate-200">1.0 R⊕</span></div>
+                            <div><span class="text-slate-400">Water Cover:</span> <span id="preview-water" class="text-slate-200">70%</span></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+
+        <!-- SECTION 4: ATMOSPHERE & LIFE ANALYSIS -->
+        <section id="life-analysis" class="glass-panel rounded-3xl p-6 md:p-8 mb-12">
+            <div class="flex items-center justify-between pb-4 mb-6 border-b border-labBorder">
+                <h3 class="text-xl font-bold text-white flex items-center gap-2 font-mono">
+                    <span class="text-labTeal">02.</span> Atmospheric Composition & Biosphere Analysis
+                </h3>
+                <span class="text-xs font-mono text-slate-400">Astrobiology Evaluation Engine</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                
+                <!-- Atmospheric Gas Toggles -->
+                <div class="lg:col-span-7 space-y-4">
+                    <h4 class="text-xs font-mono uppercase tracking-wider text-slate-400">Select Atmospheric Gases Present</h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        <label class="flex items-center gap-3 p-3 rounded-xl bg-labDark/60 border border-labBorder cursor-pointer hover:border-labTeal/50 transition">
+                            <input type="checkbox" id="gas-n2" checked onchange="updateSimulation()" class="w-4 h-4 accent-labTeal">
+                            <span class="text-xs font-mono text-slate-200">Nitrogen (N₂)</span>
+                        </label>
+                        <label class="flex items-center gap-3 p-3 rounded-xl bg-labDark/60 border border-labBorder cursor-pointer hover:border-labTeal/50 transition">
+                            <input type="checkbox" id="gas-o2" checked onchange="updateSimulation()" class="w-4 h-4 accent-labTeal">
+                            <span class="text-xs font-mono text-slate-200">Oxygen (O₂)</span>
+                        </label>
+                        <label class="flex items-center gap-3 p-3 rounded-xl bg-labDark/60 border border-labBorder cursor-pointer hover:border-labTeal/50 transition">
+                            <input type="checkbox" id="gas-co2" checked onchange="updateSimulation()" class="w-4 h-4 accent-labTeal">
+                            <span class="text-xs font-mono text-slate-200">Carbon Dioxide (CO₂)</span>
+                        </label>
+                        <label class="flex items-center gap-3 p-3 rounded-xl bg-labDark/60 border border-labBorder cursor-pointer hover:border-labTeal/50 transition">
+                            <input type="checkbox" id="gas-ch4" onchange="updateSimulation()" class="w-4 h-4 accent-labTeal">
+                            <span class="text-xs font-mono text-slate-200">Methane (CH₄)</span>
+                        </label>
+                        <label class="flex items-center gap-3 p-3 rounded-xl bg-labDark/60 border border-labBorder cursor-pointer hover:border-labTeal/50 transition">
+                            <input type="checkbox" id="gas-h2o" checked onchange="updateSimulation()" class="w-4 h-4 accent-labTeal">
+                            <span class="text-xs font-mono text-slate-200">Water Vapor (H₂O)</span>
+                        </label>
+                        <label class="flex items-center gap-3 p-3 rounded-xl bg-labDark/60 border border-labBorder cursor-pointer hover:border-labTeal/50 transition">
+                            <input type="checkbox" id="gas-h2" onchange="updateSimulation()" class="w-4 h-4 accent-labTeal">
+                            <span class="text-xs font-mono text-slate-200">Hydrogen (H₂)</span>
+                        </label>
+                    </div>
+
+                    <!-- Astrobiological Diagnostics Box -->
+                    <div id="habitabilityExplanation" class="p-4 rounded-2xl bg-labDark/80 border border-labBorder font-mono text-xs text-slate-300 leading-relaxed">
+                        Evaluating environmental metrics...
+                    </div>
+                </div>
+
+                <!-- Habitability Score Circle Gauge -->
+                <div class="lg:col-span-5 flex flex-col items-center justify-center p-6 bg-labDark/40 rounded-2xl border border-labBorder/60 text-center">
+                    <div class="relative w-44 h-44 mb-4">
+                        <svg class="w-full h-full" viewBox="0 0 100 100">
+                            <circle class="score-circle-bg" cx="50" cy="50" r="40"></circle>
+                            <circle id="scoreCircleVal" class="score-circle-val" cx="50" cy="50" r="40" stroke="#06d6a0" stroke-dasharray="251.2" stroke-dashoffset="50"></circle>
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="scoreTextVal" class="text-3xl font-extrabold font-mono text-white text-glow-mint">85%</span>
+                            <span class="text-[10px] font-mono text-slate-400 uppercase tracking-widest mt-1">Habitability</span>
+                        </div>
+                    </div>
+
+                    <!-- Status Result Badge -->
+                    <div id="habitabilityBadge" class="px-4 py-1.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-labMint/20 text-labMint border border-labMint/40">
+                        Highly Suitable for Life
+                    </div>
+                    
+                    <p class="text-[11px] text-slate-500 font-mono mt-3">
+                        *Note: Fictional simulation based on simplified planetary science equations.
+                    </p>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- SECTION 5: PLANETARY CHALLENGES -->
+        <section id="challenges" class="glass-panel rounded-3xl p-6 md:p-8 mb-12">
+            <div class="flex items-center justify-between pb-4 mb-6 border-b border-labBorder">
+                <h3 class="text-xl font-bold text-white flex items-center gap-2 font-mono">
+                    <span class="text-labTeal">03.</span> Planetary Environmental Scenarios
+                </h3>
+                <span class="text-xs font-mono text-slate-400">Interactive Simulation Stress Tests</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Challenge 1 -->
+                <div class="bg-labDark/70 rounded-2xl p-5 border border-labBorder flex flex-col justify-between">
+                    <div>
+                        <div class="text-xs font-mono text-labPink mb-2 uppercase font-bold">Scenario A: Solar Flare Event</div>
+                        <h4 class="text-sm font-bold text-white mb-2">Stellar Flare Surge</h4>
+                        <p class="text-xs text-slate-300 leading-relaxed mb-4">
+                            The parent star emits a massive X-class solar flare toward your planet. How do you safeguard the biosphere?
+                        </p>
+                    </div>
+                    <div class="space-y-2 font-mono text-xs">
+                        <button onclick="resolveChallenge('c1', 1)" class="w-full text-left p-2.5 rounded-lg bg-labNavy hover:bg-labBorder text-slate-200 border border-labBorder/60 transition">
+                            1. Boost Magnetosphere Core
+                        </button>
+                        <button onclick="resolveChallenge('c1', 2)" class="w-full text-left p-2.5 rounded-lg bg-labNavy hover:bg-labBorder text-slate-200 border border-labBorder/60 transition">
+                            2. Thicken Atmosphere Gases
+                        </button>
+                    </div>
+                    <div id="feedback-c1" class="mt-3 text-[11px] font-mono hidden p-2 rounded bg-labNavy border border-labBorder"></div>
+                </div>
+
+                <!-- Challenge 2 -->
+                <div class="bg-labDark/70 rounded-2xl p-5 border border-labBorder flex flex-col justify-between">
+                    <div>
+                        <div class="text-xs font-mono text-labTeal mb-2 uppercase font-bold">Scenario B: Thermal Drift</div>
+                        <h4 class="text-sm font-bold text-white mb-2">Glaciation vs Greenhouse</h4>
+                        <p class="text-xs text-slate-300 leading-relaxed mb-4">
+                            Temperatures are rapidly dropping. Oceans risk freezing into a global ice shell. What is your intervention?
+                        </p>
+                    </div>
+                    <div class="space-y-2 font-mono text-xs">
+                        <button onclick="resolveChallenge('c2', 1)" class="w-full text-left p-2.5 rounded-lg bg-labNavy hover:bg-labBorder text-slate-200 border border-labBorder/60 transition">
+                            1. Inject Greenhouse Gases (CO₂)
+                        </button>
+                        <button onclick="resolveChallenge('c2', 2)" class="w-full text-left p-2.5 rounded-lg bg-labNavy hover:bg-labBorder text-slate-200 border border-labBorder/60 transition">
+                            2. Reduce Planetary Surface Albedo
+                        </button>
+                    </div>
+                    <div id="feedback-c2" class="mt-3 text-[11px] font-mono hidden p-2 rounded bg-labNavy border border-labBorder"></div>
+                </div>
+
+                <!-- Challenge 3 -->
+                <div class="bg-labDark/70 rounded-2xl p-5 border border-labBorder flex flex-col justify-between">
+                    <div>
+                        <div class="text-xs font-mono text-labMint mb-2 uppercase font-bold">Scenario C: Water Retention</div>
+                        <h4 class="text-sm font-bold text-white mb-2">Atmospheric Depletion</h4>
+                        <p class="text-xs text-slate-300 leading-relaxed mb-4">
+                            Low gravity is causing water vapor to evaporate into interstellar space. How do you stabilize water levels?
+                        </p>
+                    </div>
+                    <div class="space-y-2 font-mono text-xs">
+                        <button onclick="resolveChallenge('c3', 1)" class="w-full text-left p-2.5 rounded-lg bg-labNavy hover:bg-labBorder text-slate-200 border border-labBorder/60 transition">
+                            1. Increase Surface Gravity Mass
+                        </button>
+                        <button onclick="resolveChallenge('c3', 2)" class="w-full text-left p-2.5 rounded-lg bg-labNavy hover:bg-labBorder text-slate-200 border border-labBorder/60 transition">
+                            2. Replenish Subsurface Aquifers
+                        </button>
+                    </div>
+                    <div id="feedback-c3" class="mt-3 text-[11px] font-mono hidden p-2 rounded bg-labNavy border border-labBorder"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 6: FINAL PLANET REPORT & RESTART -->
+        <section id="final-report" class="glass-panel-glow rounded-3xl p-6 md:p-8 mb-12">
+            <div class="flex items-center justify-between pb-4 mb-6 border-b border-labBorder">
+                <h3 class="text-xl font-bold text-white flex items-center gap-2 font-mono">
+                    <span class="text-labTeal">04.</span> Official Planetary Dossier Summary
+                </h3>
+                <span class="text-xs font-mono text-slate-400">Astrobiology Laboratory Registry</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center mb-8">
+                <div class="space-y-3 font-mono text-xs">
+                    <div class="flex justify-between p-3 bg-labDark/80 rounded-xl border border-labBorder">
+                        <span class="text-slate-400">DESIGNATED NAME:</span>
+                        <span id="rpt-name" class="text-white font-bold">Astraea-9X</span>
+                    </div>
+                    <div class="flex justify-between p-3 bg-labDark/80 rounded-xl border border-labBorder">
+                        <span class="text-slate-400">ARCHETYPE CLASS:</span>
+                        <span id="rpt-class" class="text-labTeal font-bold">Rocky Terrestrial</span>
+                    </div>
+                    <div class="flex justify-between p-3 bg-labDark/80 rounded-xl border border-labBorder">
+                        <span class="text-slate-400">STELLAR HABITABLE ZONE:</span>
+                        <span id="rpt-zone" class="text-labMint font-bold">Optimal Zone (1.0 AU)</span>
+                    </div>
+                    <div class="flex justify-between p-3 bg-labDark/80 rounded-xl border border-labBorder">
+                        <span class="text-slate-400">TOTAL HABITABILITY SCORE:</span>
+                        <span id="rpt-score" class="text-labMint font-bold">85%</span>
+                    </div>
+                </div>
+
+                <div class="p-6 bg-labDark/80 rounded-2xl border border-labBorder text-center">
+                    <div class="text-xs font-mono text-slate-400 uppercase tracking-widest mb-2">Final Habitability Rating</div>
+                    <div id="rpt-rating" class="text-2xl font-extrabold font-mono text-labMint text-glow-mint mb-3">
+                        HIGHLY SUITABLE FOR LIFE
+                    </div>
+                    <p id="rpt-summary" class="text-xs text-slate-300 leading-relaxed font-mono">
+                        This world possesses ideal gravity, temperature balance, surface liquid water, and a protective oxygen-nitrogen atmosphere suitable for complex biological organisms.
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex justify-center border-t border-labBorder pt-6">
+                <button onclick="resetPlanetStudio()" class="px-8 py-3.5 rounded-xl bg-gradient-to-r from-labTeal via-labViolet to-labPink text-white font-bold font-mono text-sm shadow-lg shadow-labTeal/20 hover:scale-105 transition duration-300">
+                    CREATE ANOTHER PLANET (RESET STUDIO)
+                </button>
+            </div>
+        </section>
+
+        <!-- FOOTER -->
+        <footer class="text-center py-6 border-t border-labBorder text-slate-500 font-mono text-xs">
+            <p>PLANET ARCHITECT – Astrobiology Educational Simulation Project</p>
+        </footer>
+
+    </div>
+
+    <!-- VANILLA JAVASCRIPT LOGIC ENGINE -->
+    <script>
+        // Global State Configuration
+        const state = {
+            name: "Astraea-9X",
+            type: "terrestrial", // terrestrial, ocean, desert, ice, gas
+            radius: 1.0,
+            temp: 15,
+            gravity: 1.0,
+            distance: 1.0,
+            water: 70,
+            gases: {
+                n2: true,
+                o2: true,
+                co2: true,
+                ch4: false,
+                h2o: true,
+                h2: false
+            },
+            score: 85
+        };
+
+        // Initialize Simulation on Load
+        document.addEventListener("DOMContentLoaded", () => {
+            updateSimulation();
+        });
+
+        // Set Planet Archetype Type
+        function setPlanetType(type) {
+            state.type = type;
+
+            // Reset buttons styling
+            document.querySelectorAll('.type-btn').forEach(btn => {
+                btn.classList.remove('border-labTeal', 'bg-labTeal/10', 'text-white');
+                btn.classList.add('border-labBorder', 'bg-labDark', 'text-slate-400');
+            });
+
+            // Highlight selected button
+            const activeBtn = document.getElementById(`btn-${type}`);
+            if(activeBtn) {
+                activeBtn.classList.remove('border-labBorder', 'bg-labDark', 'text-slate-400');
+                activeBtn.classList.add('border-labTeal', 'bg-labTeal/10', 'text-white');
+            }
+
+            // Adjust sliders based on selected planet archetype defaults
+            if (type === 'ocean') {
+                document.getElementById('slider-water').value = 95;
+            } else if (type === 'desert') {
+                document.getElementById('slider-water').value = 5;
+                document.getElementById('slider-temp').value = 45;
+            } else if (type === 'ice') {
+                document.getElementById('slider-water').value = 80;
+                document.getElementById('slider-temp').value = -70;
+            } else if (type === 'gas') {
+                document.getElementById('slider-radius').value = 2.5;
+                document.getElementById('slider-gravity').value = 2.4;
+                document.getElementById('slider-water').value = 0;
+            }
+
+            updateSimulation();
+        }
+
+        // Earth Preset Loader
+        function presetEarthLike() {
+            document.getElementById('planetNameInput').value = "Terra Nova";
+            document.getElementById('slider-radius').value = 1.0;
+            document.getElementById('slider-temp').value = 15;
+            document.getElementById('slider-gravity').value = 1.0;
+            document.getElementById('slider-distance').value = 1.0;
+            document.getElementById('slider-water').value = 70;
+            document.getElementById('gas-n2').checked = true;
+            document.getElementById('gas-o2').checked = true;
+            document.getElementById('gas-co2').checked = true;
+            document.getElementById('gas-ch4').checked = false;
+            document.getElementById('gas-h2o').checked = true;
+            document.getElementById('gas-h2').checked = false;
+            setPlanetType('terrestrial');
+        }
+
+        // Core Calculation & UI Update Loop
+        function updateSimulation() {
+            // Read inputs
+            const rawName = document.getElementById('planetNameInput').value.trim();
+            state.name = rawName.length > 0 ? rawName : "Unnamed World";
+            state.radius = parseFloat(document.getElementById('slider-radius').value);
+            state.temp = parseInt(document.getElementById('slider-temp').value);
+            state.gravity = parseFloat(document.getElementById('slider-gravity').value);
+            state.distance = parseFloat(document.getElementById('slider-distance').value);
+            state.water = parseInt(document.getElementById('slider-water').value);
+
+            // Read atmosphere gas checkboxes
+            state.gases.n2 = document.getElementById('gas-n2').checked;
+            state.gases.o2 = document.getElementById('gas-o2').checked;
+            state.gases.co2 = document.getElementById('gas-co2').checked;
+            state.gases.ch4 = document.getElementById('gas-ch4').checked;
+            state.gases.h2o = document.getElementById('gas-h2o').checked;
+            state.gases.h2 = document.getElementById('gas-h2').checked;
+
+            // Update Label Text UI
+            document.getElementById('val-radius').innerText = `${state.radius.toFixed(1)} x Earth`;
+            document.getElementById('val-temp').innerText = `${state.temp} °C`;
+            document.getElementById('val-gravity').innerText = `${state.gravity.toFixed(1)} g`;
+            document.getElementById('val-distance').innerText = `${state.distance.toFixed(1)} AU`;
+            document.getElementById('val-water').innerText = `${state.water} %`;
+
+            // Telemetry Cards
+            document.getElementById('preview-name').innerText = state.name;
+            document.getElementById('preview-type').innerText = state.type.toUpperCase();
+            document.getElementById('preview-radius').innerText = `${state.radius.toFixed(1)} R⊕`;
+            document.getElementById('preview-water').innerText = `${state.water}%`;
+
+            // Calculate Habitable Star Zone
+            let zoneText = "Outer Cold Zone";
+            let zoneColor = "text-labTeal";
+            if (state.distance >= 0.8 && state.distance <= 1.5) {
+                zoneText = "Goldilocks Zone";
+                zoneColor = "text-labMint";
+            } else if (state.distance < 0.8) {
+                zoneText = "Inner Scorching Zone";
+                zoneColor = "text-labPink";
+            }
+            document.getElementById('preview-zone').innerText = zoneText;
+            document.getElementById('preview-zone').className = zoneColor;
+
+            // Update Visual Planet Render
+            updateVisualPlanet();
+
+            // Calculate Habitability Score
+            calculateHabitabilityScore();
+
+            // Update Final Report Dossier
+            updateFinalReport(zoneText);
+        }
+
+        // Dynamic Dynamic 3D Planet Styling
+        function updateVisualPlanet() {
+            const planetVisual = document.getElementById('planetVisual');
+            const atmosphereRing = document.getElementById('planetAtmosphereRing');
+            const clouds = document.getElementById('planetClouds');
+
+            // Scale planet by radius
+            const baseSize = 180;
+            const computedSize = Math.round(baseSize * (state.radius / 1.5));
+            planetVisual.style.width = `${computedSize}px`;
+            planetVisual.style.height = `${computedSize}px`;
+
+            // Set background color gradients based on type & parameters
+            let gradientStr = "";
+            let ringGlow = "rgba(76, 201, 240, 0.4)";
+
+            if (state.type === 'terrestrial') {
+                const landColor = state.temp > 50 ? "#a36835" : "#2d6a4f";
+                const waterColor = state.water > 0 ? "#1d3557" : "#52796f";
+                gradientStr = `radial-gradient(circle at 35% 35%, ${landColor} 0%, ${waterColor} 70%, #081c15 100%)`;
+                ringGlow = "rgba(76, 201, 240, 0.5)";
+            } else if (state.type === 'ocean') {
+                gradientStr = `radial-gradient(circle at 35% 35%, #4cc9f0 0%, #0077b6 60%, #03045e 100%)`;
+                ringGlow = "rgba(0, 242, 254, 0.7)";
+            } else if (state.type === 'desert') {
+                gradientStr = `radial-gradient(circle at 35% 35%, #e9c46a 0%, #f4a261 60%, #e76f51 100%)`;
+                ringGlow = "rgba(244, 162, 97, 0.4)";
+            } else if (state.type === 'ice') {
+                gradientStr = `radial-gradient(circle at 35% 35%, #ffffff 0%, #caf0f8 50%, #00b4d8 100%)`;
+                ringGlow = "rgba(202, 240, 248, 0.8)";
+            } else if (state.type === 'gas') {
+                gradientStr = `radial-gradient(circle at 35% 35%, #f72585 0%, #7209b7 50%, #3a0ca3 100%)`;
+                ringGlow = "rgba(247, 37, 133, 0.6)";
+            }
+
+            planetVisual.style.background = gradientStr;
+            atmosphereRing.style.boxShadow = `0 0 30px ${ringGlow}`;
+
+            // Adjust clouds opacity
+            clouds.style.opacity = (state.gases.h2o || state.water > 30) ? "0.7" : "0.1";
+        }
+
+        // Astrobiological Habitability Logic Algorithm
+        function calculateHabitabilityScore() {
+            let score = 100;
+            let deductions = [];
+
+            // Gas Giant Restriction
+            if (state.type === 'gas') {
+                score = 5;
+                deductions.push("Gas giants lack a solid surface for liquid water or structural life containment.");
+            } else {
+                // 1. Temperature Evaluation (-10°C to 45°C ideal)
+                if (state.temp < -20 || state.temp > 60) {
+                    score -= 30;
+                    deductions.push("Surface temperatures cause extreme freezing or boiling of liquid solvent.");
+                } else if (state.temp < 0 || state.temp > 35) {
+                    score -= 15;
+                    deductions.push("Sub-optimal temperatures restrict organic biochemical kinetics.");
+                }
+
+                // 2. Gravity Bounds (0.6g to 1.8g ideal)
+                if (state.gravity < 0.4 || state.gravity > 2.5) {
+                    score -= 25;
+                    deductions.push("Surface gravity is too weak to hold atmosphere or too heavy for cellular structures.");
+                } else if (state.gravity < 0.7 || state.gravity > 1.4) {
+                    score -= 10;
+                }
+
+                // 3. Water Presence (30% to 85% ideal)
+                if (state.water < 10) {
+                    score -= 30;
+                    deductions.push("Severe water deficit prevents global metabolic reactions.");
+                } else if (state.water > 95) {
+                    score -= 10;
+                    deductions.push("Global ocean depth prevents mineral nutrient runoff from land basins.");
+                }
+
+                // 4. Stellar Distance (Habitable Zone: 0.8 to 1.5 AU)
+                if (state.distance < 0.7 || state.distance > 1.8) {
+                    score -= 25;
+                    deductions.push("Orbital distance outside the circumstellar habitable Goldilocks zone.");
+                }
+
+                // 5. Atmosphere Check
+                if (!state.gases.n2 && !state.gases.o2 && !state.gases.co2) {
+                    score -= 30;
+                    deductions.push("Critical atmospheric shield and metabolic gases are missing.");
+                } else if (!state.gases.o2 && !state.gases.co2) {
+                    score -= 15;
+                    deductions.push("Lacks major bio-essential gases (Oxygen/CO2).");
+                }
+            }
+
+            // Clamp Score between 0 and 100
+            score = Math.max(0, Math.min(100, score));
+            state.score = score;
+
+            // Render Score Circle SVG
+            const circle = document.getElementById('scoreCircleVal');
+            const scoreText = document.getElementById('scoreTextVal');
+            const maxDash = 251.2;
+            const offset = maxDash - (maxDash * score / 100);
+            circle.style.strokeDashoffset = offset;
+            scoreText.innerText = `${score}%`;
+
+            // Color status based on score
+            const badge = document.getElementById('habitabilityBadge');
+            if (score >= 75) {
+                circle.setAttribute('stroke', '#06d6a0');
+                badge.innerText = "Highly Suitable for Life";
+                badge.className = "px-4 py-1.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-labMint/20 text-labMint border border-labMint/40";
+            } else if (score >= 45) {
+                circle.setAttribute('stroke', '#4cc9f0');
+                badge.innerText = "Potentially Habitable";
+                badge.className = "px-4 py-1.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-labTeal/20 text-labTeal border border-labTeal/40";
+            } else if (score >= 20) {
+                circle.setAttribute('stroke', '#f4a261');
+                badge.innerText = "Harsh Environment";
+                badge.className = "px-4 py-1.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-amber-500/20 text-amber-400 border border-amber-500/40";
+            } else {
+                circle.setAttribute('stroke', '#f72585');
+                badge.innerText = "Hostile Wasteland";
+                badge.className = "px-4 py-1.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-labPink/20 text-labPink border border-labPink/40";
+            }
+
+            // Explanation diagnostic text
+            const expBox = document.getElementById('habitabilityExplanation');
+            if (deductions.length === 0) {
+                expBox.innerHTML = `<span class="text-labMint font-bold">✔ OPTIMAL CONDITIONS:</span> ${state.name} possesses ideal atmospheric density, surface temperature balance, and liquid ocean coverage to sustain flourishing life forms.`;
+            } else {
+                expBox.innerHTML = `<span class="text-amber-400 font-bold">⚠ ASTROBIOLOGY DIAGNOSTICS:</span><br>` + deductions.map(d => `• ${d}`).join('<br>');
+            }
+        }
+
+        // Handle Interactive Scenarios/Challenges
+        function resolveChallenge(cId, option) {
+            const feedbackBox = document.getElementById(`feedback-${cId}`);
+            feedbackBox.classList.remove('hidden');
+
+            if (cId === 'c1') {
+                if (option === 1) {
+                    feedbackBox.className = "mt-3 text-[11px] font-mono p-2 rounded bg-labMint/20 text-labMint border border-labMint/40";
+                    feedbackBox.innerText = "SUCCESS: Core magnetic dynamo boosted. Solar radiation redirected into protective auroras!";
+                } else {
+                    feedbackBox.className = "mt-3 text-[11px] font-mono p-2 rounded bg-labPink/20 text-labPink border border-labPink/40";
+                    feedbackBox.innerText = "WARNING: Thickening atmosphere without magnetic shield caused ozone depletion under flare bombardment.";
+                }
+            } else if (cId === 'c2') {
+                if (option === 1) {
+                    feedbackBox.className = "mt-3 text-[11px] font-mono p-2 rounded bg-labMint/20 text-labMint border border-labMint/40";
+                    feedbackBox.innerText = "SUCCESS: Greenhouse gas injection trapped infrared heat, maintaining liquid water oceans!";
+                } else {
+                    feedbackBox.className = "mt-3 text-[11px] font-mono p-2 rounded bg-amber-500/20 text-amber-400 border border-amber-500/40";
+                    feedbackBox.innerText = "PARTIAL: Albedo modification slowed freezing, but greenhouse thermal trapping is required for long-term warmth.";
+                }
+            } else if (c3 === 'c3' || cId === 'c3') {
+                if (option === 1) {
+                    feedbackBox.className = "mt-3 text-[11px] font-mono p-2 rounded bg-labMint/20 text-labMint border border-labMint/40";
+                    feedbackBox.innerText = "SUCCESS: Increasing gravitational retention velocity prevents light atmospheric escape!";
+                } else {
+                    feedbackBox.className = "mt-3 text-[11px] font-mono p-2 rounded bg-labPink/20 text-labPink border border-labPink/40";
+                    feedbackBox.innerText = "WARNING: Aquifers replenished water, but low planetary gravity continues to bleed atmosphere to space.";
+                }
+            }
+        }
+
+        // Final Report Updates
+        function updateFinalReport(zoneText) {
+            document.getElementById('rpt-name').innerText = state.name;
+            document.getElementById('rpt-class').innerText = `${state.type.toUpperCase()} ARCHETYPE`;
+            document.getElementById('rpt-zone').innerText = `${zoneText} (${state.distance.toFixed(1)} AU)`;
+            document.getElementById('rpt-score').innerText = `${state.score}%`;
+
+            const rptRating = document.getElementById('rpt-rating');
+            const rptSummary = document.getElementById('rpt-summary');
+
+            if (state.score >= 75) {
+                rptRating.innerText = "HIGHLY SUITABLE FOR LIFE";
+                rptRating.className = "text-2xl font-extrabold font-mono text-labMint text-glow-mint mb-3";
+                rptSummary.innerText = `${state.name} meets all astrobiological requirements for complex organic biospheres, featuring stable liquid oceans, protective atmospheric shielding, and optimal stellar warmth.`;
+            } else if (state.score >= 45) {
+                rptRating.innerText = "POTENTIALLY HABITABLE";
+                rptRating.className = "text-2xl font-extrabold font-mono text-labTeal text-glow mb-3";
+                rptSummary.innerText = `${state.name} could support microbial extremophiles or specialized sub-surface life, though environmental stressors present significant evolutionary hurdles.`;
+            } else {
+                rptRating.innerText = "HOSTILE WASTELAND";
+                rptRating.className = "text-2xl font-extrabold font-mono text-labPink mb-3";
+                rptSummary.innerText = `${state.name} exhibits environmental extremes (temperature, gravity, or atmospheric void) that prevent liquid solvent chemistry or biological metabolic survival.`;
+            }
+        }
+
+        // Reset Studio Function
+        function resetPlanetStudio() {
+            document.getElementById('planetNameInput').value = "Astraea-9X";
+            document.getElementById('slider-radius').value = 1.0;
+            document.getElementById('slider-temp').value = 15;
+            document.getElementById('slider-gravity').value = 1.0;
+            document.getElementById('slider-distance').value = 1.0;
+            document.getElementById('slider-water').value = 70;
+            document.getElementById('gas-n2').checked = true;
+            document.getElementById('gas-o2').checked = true;
+            document.getElementById('gas-co2').checked = true;
+            document.getElementById('gas-ch4').checked = false;
+            document.getElementById('gas-h2o').checked = true;
+            document.getElementById('gas-h2').checked = false;
+
+            // Hide challenge feedback boxes
+            ['c1', 'c2', 'c3'].forEach(id => {
+                document.getElementById(`feedback-${id}`).classList.add('hidden');
+            });
+
+            setPlanetType('terrestrial');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
